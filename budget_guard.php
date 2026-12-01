@@ -2,7 +2,7 @@
 <style>
     .bg-overlay { position: fixed; inset: 0; z-index: 3000; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(4,8,20,.7); backdrop-filter: blur(6px); }
     .bg-overlay.open { display: flex; }
-    .bg-card { width: 100%; max-width: 440px; background: var(--bg2, #0D1426); border: 1px solid var(--border); border-radius: var(--r-lg, 20px); padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,.45); }
+    .bg-card { width: 100%; max-width: 440px; background: var(--bg2, #072a24); border: 1px solid rgba(212,168,58,.45); border-radius: var(--r-lg, 20px); padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,.45); }
     .bg-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
     .bg-icon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: rgba(251,191,36,.14); color: #FBBF24; flex-shrink: 0; }
     .bg-icon.high { background: var(--expense-bg); color: var(--expense-clr); }
@@ -12,7 +12,7 @@
     .bg-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
     .bg-item { padding: 11px 13px; border-radius: var(--r-md, 14px); background: var(--surface); border: 1px solid var(--border); border-left: 3px solid #FBBF24; }
     .bg-item.high { border-left-color: var(--expense-clr); }
-    .bg-item.low { border-left-color: var(--blue-light, #60A5FA); }
+    .bg-item.low { border-left-color: var(--blue-light, #3ecf8e); }
     .bg-item strong { display: block; font-size: .82rem; color: var(--text-1); margin-bottom: 3px; }
     .bg-item span { font-size: .78rem; color: var(--text-2); line-height: 1.5; }
     .bg-actions { display: flex; gap: 10px; }

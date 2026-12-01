@@ -111,7 +111,7 @@ $transactions = $trans_stmt->fetchAll();
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Transactions — FinanceTracker</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -119,16 +119,16 @@ $transactions = $trans_stmt->fetchAll();
     <style>
     /* ─── TOKENS (same as dashboard) ─────────────────────────────────── */
     :root {
-        --bg:          #080E1C;
+        --bg:          #04140f;
         --surface:     rgba(255,255,255,.04);
         --surface-h:   rgba(255,255,255,.07);
         --border:      rgba(255,255,255,.08);
-        --border-h:    rgba(59,130,246,.4);
-        --blue:        #3B82F6;
-        --blue-light:  #60A5FA;
-        --blue-glow:   rgba(59,130,246,.25);
-        --blue-dim:    rgba(59,130,246,.12);
-        --indigo:      #818CF8;
+        --border-h:    rgba(24,179,109,.4);
+        --blue:        #18b36d;
+        --blue-light:  #3ecf8e;
+        --blue-glow:   rgba(24,179,109,.25);
+        --blue-dim:    rgba(24,179,109,.12);
+        --indigo:      #d4a83a;
         --income-clr:  #34D399;
         --income-bg:   rgba(52,211,153,.12);
         --expense-clr: #F87171;
@@ -144,44 +144,44 @@ $transactions = $trans_stmt->fetchAll();
 
     /* ─── LIGHT MODE ─────────────────────────────────────────────────── */
     [data-theme="light"] {
-        --bg:          #F0F4FF;
+        --bg:          #ecf8f2;
         --surface:     rgba(255,255,255,.75);
         --surface-h:   rgba(255,255,255,.95);
-        --border:      rgba(30,64,175,.12);
-        --border-h:    rgba(59,130,246,.5);
+        --border:      rgba(6,95,70,.12);
+        --border-h:    rgba(24,179,109,.5);
         --text-1:      #0F172A;
         --text-2:      #475569;
         --text-3:      #94A3B8;
         --income-bg:   rgba(5,150,105,.12);
         --expense-bg:  rgba(220,38,38,.10);
-        --blue-dim:    rgba(59,130,246,.10);
-        --blue-glow:   rgba(59,130,246,.2);
+        --blue-dim:    rgba(24,179,109,.10);
+        --blue-glow:   rgba(24,179,109,.2);
     }
-    [data-theme="light"] body { background: #F0F4FF; }
-    [data-theme="light"] body::before { background: radial-gradient(circle, rgba(59,130,246,.18) 0%, rgba(99,102,241,.08) 40%, transparent 70%); }
-    [data-theme="light"] body::after  { background: radial-gradient(circle, rgba(56,189,248,.12) 0%, rgba(129,140,248,.08) 40%, transparent 70%); }
-    [data-theme="light"] .bg-mid-glow { background: radial-gradient(ellipse, rgba(99,102,241,.05) 0%, transparent 65%); }
-    [data-theme="light"] .sidebar { background: rgba(255,255,255,.92); border-right-color: rgba(30,64,175,.1); }
+    [data-theme="light"] body { background: #ecf8f2; }
+    [data-theme="light"] body::before { background: radial-gradient(circle, rgba(24,179,109,.18) 0%, rgba(24,179,109,.08) 40%, transparent 70%); }
+    [data-theme="light"] body::after  { background: radial-gradient(circle, rgba(45,212,191,.12) 0%, rgba(212,168,58,.08) 40%, transparent 70%); }
+    [data-theme="light"] .bg-mid-glow { background: radial-gradient(ellipse, rgba(24,179,109,.05) 0%, transparent 65%); }
+    [data-theme="light"] .sidebar { background: rgba(255,255,255,.92); border-right-color: rgba(6,95,70,.1); }
     [data-theme="light"] .sb-btn { color: #94A3B8; }
-    [data-theme="light"] .sb-btn:hover { background: rgba(59,130,246,.08); color: #475569; }
-    [data-theme="light"] .sb-btn.active { background: rgba(59,130,246,.1); color: var(--blue); }
+    [data-theme="light"] .sb-btn:hover { background: rgba(24,179,109,.08); color: #475569; }
+    [data-theme="light"] .sb-btn.active { background: rgba(24,179,109,.1); color: var(--blue); }
     [data-theme="light"] .sb-btn.active::before { background: var(--blue); }
     [data-theme="light"] .sb-brand { color: #0F172A; }
-    [data-theme="light"] .sb-divider { background: rgba(30,64,175,.1); }
+    [data-theme="light"] .sb-divider { background: rgba(6,95,70,.1); }
     [data-theme="light"] .sb-avatar-name { color: #475569; }
-    [data-theme="light"] .panel { background: rgba(255,255,255,.85); border-color: rgba(30,64,175,.1); box-shadow: 0 2px 12px rgba(15,23,42,.07); }
+    [data-theme="light"] .panel { background: rgba(255,255,255,.85); border-color: rgba(6,95,70,.1); box-shadow: 0 2px 12px rgba(15,23,42,.07); }
     [data-theme="light"] .panel-head h2 { color: #0F172A; }
     [data-theme="light"] .page-greeting { color: #475569; }
     [data-theme="light"] .page-greeting span { color: #0F172A; }
-    [data-theme="light"] .notif-dot { border-color: #F0F4FF; }
-    [data-theme="light"] .theme-toggle { background: rgba(255,255,255,.7); border-color: rgba(30,64,175,.15); }
-    [data-theme="light"] .notif-btn { background: rgba(255,255,255,.7); border-color: rgba(30,64,175,.15); }
+    [data-theme="light"] .notif-dot { border-color: #ecf8f2; }
+    [data-theme="light"] .theme-toggle { background: rgba(255,255,255,.7); border-color: rgba(6,95,70,.15); }
+    [data-theme="light"] .notif-btn { background: rgba(255,255,255,.7); border-color: rgba(6,95,70,.15); }
     [data-theme="light"] .topbar-avatar { background: linear-gradient(135deg, var(--blue), var(--indigo)); }
     [data-theme="light"] select option { background: #ffffff !important; color: #0F172A !important; }
-    [data-theme="light"] table thead th { background: rgba(59,130,246,.04); color: #94A3B8; }
-    [data-theme="light"] table tbody td { color: #0F172A; border-color: rgba(30,64,175,.08); }
-    [data-theme="light"] table tbody tr:hover { background: rgba(59,130,246,.04); }
-    [data-theme="light"] .search-wrap { background: rgba(255,255,255,.8); border-color: rgba(30,64,175,.15); }
+    [data-theme="light"] table thead th { background: rgba(24,179,109,.04); color: #94A3B8; }
+    [data-theme="light"] table tbody td { color: #0F172A; border-color: rgba(6,95,70,.08); }
+    [data-theme="light"] table tbody tr:hover { background: rgba(24,179,109,.04); }
+    [data-theme="light"] .search-wrap { background: rgba(255,255,255,.8); border-color: rgba(6,95,70,.15); }
     [data-theme="light"] .search-wrap input { color: #0F172A; }
     [data-theme="light"] .search-wrap input::placeholder { color: #94A3B8; }
     [data-theme="light"] .field input, [data-theme="light"] .field select { background: rgba(255,255,255,.7); color: #0F172A; }
@@ -197,10 +197,10 @@ $transactions = $trans_stmt->fetchAll();
         display: flex;
         overflow-x: hidden;
         background:
-            radial-gradient(ellipse 80% 60% at 10% 0%,   rgba(29,78,216,.55)   0%, transparent 55%),
-            radial-gradient(ellipse 60% 50% at 90% 100%,  rgba(99,102,241,.40)  0%, transparent 55%),
-            radial-gradient(ellipse 50% 40% at 60% 40%,   rgba(14,116,144,.25)  0%, transparent 50%),
-            #070C18;
+            radial-gradient(ellipse 80% 60% at 10% 0%,   rgba(11,90,70,.55)   0%, transparent 55%),
+            radial-gradient(ellipse 60% 50% at 90% 100%,  rgba(24,179,109,.40)  0%, transparent 55%),
+            radial-gradient(ellipse 50% 40% at 60% 40%,   rgba(2,94,88,.25)  0%, transparent 50%),
+            #04140F;
         background-attachment: fixed;
     }
     body::before {
@@ -215,7 +215,7 @@ $transactions = $trans_stmt->fetchAll();
         top: 40%; left: 50%;
         transform: translate(-50%, -50%);
         width: 900px; height: 500px;
-        background: radial-gradient(ellipse, rgba(99,102,241,.07) 0%, transparent 65%);
+        background: radial-gradient(ellipse, rgba(24,179,109,.07) 0%, transparent 65%);
         pointer-events: none;
         z-index: 0;
     }
@@ -224,7 +224,7 @@ $transactions = $trans_stmt->fetchAll();
     .sidebar {
         width: 72px;
         min-height: 100vh;
-        background: rgba(13,20,38,.92);
+        background: rgba(7,42,36,.92);
         backdrop-filter: blur(24px);
         border-right: 1px solid var(--border);
         display: flex;
@@ -554,7 +554,7 @@ $transactions = $trans_stmt->fetchAll();
         padding: 0;
     }
     .icon-btn svg { width: 13px; height: 13px; }
-    .icon-btn.edit:hover  { background: var(--blue-dim); border-color: rgba(59,130,246,.3); color: var(--blue-light); }
+    .icon-btn.edit:hover  { background: var(--blue-dim); border-color: rgba(24,179,109,.3); color: var(--blue-light); }
     .icon-btn.del:hover   { background: var(--expense-bg); border-color: rgba(248,113,113,.25); color: var(--expense-clr); }
 
     .empty-state {
@@ -575,7 +575,7 @@ $transactions = $trans_stmt->fetchAll();
     }
     .modal-overlay.open { display: grid; }
     .modal {
-        background: #0f1829;
+        background: #0a2f28;
         border: 1px solid var(--border);
         border-radius: var(--r-lg);
         width: 100%; max-width: 420px;
@@ -662,7 +662,7 @@ $transactions = $trans_stmt->fetchAll();
     .avatar-wrap { position: relative; }
     .avatar-dropdown {
         position: absolute; top: calc(100% + 8px); right: 0;
-        background: #0f1829;
+        background: #0a2f28;
         border: 1px solid var(--border);
         border-radius: var(--r-md);
         min-width: 180px;
@@ -725,6 +725,8 @@ $transactions = $trans_stmt->fetchAll();
     /* notif-btn as anchor */
     a.notif-btn { display: grid; place-items: center; text-decoration: none; }
     </style>
+    <meta name="theme-color" content="#04140F">
+    <link rel="stylesheet" href="sentimo-mobile.css">
 </head>
 <body>
 

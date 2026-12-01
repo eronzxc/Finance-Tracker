@@ -40,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </script>
 
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Sentimo — Login</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -50,18 +50,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     html { font-size: 14px; }
 
     :root {
-        --bg:        #080E1C;
-        --bg2:       #0D1426;
+        --bg:        #04140f;
+        --bg2:       #072a24;
         --surface:   rgba(255,255,255,.04);
         --surface-h: rgba(255,255,255,.07);
         --border:    rgba(255,255,255,.08);
-        --border-h:  rgba(59,130,246,.4);
-        --blue:      #3B82F6;
-        --blue-light:#60A5FA;
-        --blue-glow: rgba(59,130,246,.25);
-        --blue-dim:  rgba(59,130,246,.12);
-        --indigo:    #818CF8;
-        --sky:       #38BDF8;
+        --border-h:  rgba(24,179,109,.4);
+        --blue:      #18b36d;
+        --blue-light:#3ecf8e;
+        --blue-glow: rgba(24,179,109,.25);
+        --blue-dim:  rgba(24,179,109,.12);
+        --indigo:    #d4a83a;
+        --sky:       #2dd4bf;
         --text-1:    #F1F5F9;
         --text-2:    #94A3B8;
         --text-3:    #475569;
@@ -91,7 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         position: fixed;
         top: -180px; left: 30px;
         width: 800px; height: 800px;
-        background: radial-gradient(circle, rgba(59,130,246,.22) 0%, rgba(99,102,241,.10) 40%, transparent 70%);
+        background: radial-gradient(circle, rgba(24,179,109,.22) 0%, rgba(24,179,109,.10) 40%, transparent 70%);
         pointer-events: none;
     }
     body::after {
@@ -99,7 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         position: fixed;
         bottom: -80px; right: -60px;
         width: 680px; height: 680px;
-        background: radial-gradient(circle, rgba(56,189,248,.15) 0%, rgba(129,140,248,.10) 40%, transparent 70%);
+        background: radial-gradient(circle, rgba(45,212,191,.15) 0%, rgba(212,168,58,.10) 40%, transparent 70%);
         pointer-events: none;
     }
     .bg-mid {
@@ -107,7 +107,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         top: 50%; left: 50%;
         transform: translate(-50%, -50%);
         width: 900px; height: 500px;
-        background: radial-gradient(ellipse, rgba(99,102,241,.07) 0%, transparent 65%);
+        background: radial-gradient(ellipse, rgba(24,179,109,.07) 0%, transparent 65%);
         pointer-events: none;
     }
 
@@ -133,7 +133,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         background: linear-gradient(135deg, var(--blue) 0%, var(--indigo) 100%);
         border-radius: var(--r-sm);
         display: grid; place-items: center;
-        box-shadow: 0 0 24px rgba(59,130,246,.35);
+        box-shadow: 0 0 24px rgba(24,179,109,.35);
     }
     .brand-icon svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .brand-name {
@@ -147,12 +147,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     .card {
-        background: rgba(13,20,38,.75);
+        background: rgba(7,42,36,.75);
         border: 1px solid var(--border);
         border-radius: var(--r-lg);
         backdrop-filter: blur(24px);
         padding: 32px 28px 28px;
-        box-shadow: 0 24px 64px rgba(0,0,0,.4), 0 0 0 1px rgba(59,130,246,.06);
+        box-shadow: 0 24px 64px rgba(0,0,0,.4), 0 0 0 1px rgba(24,179,109,.06);
     }
 
     .card-title {
@@ -240,9 +240,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         letter-spacing: .01em;
         margin-top: 8px;
         transition: opacity .15s, transform .1s, box-shadow .15s;
-        box-shadow: 0 4px 18px rgba(59,130,246,.3);
+        box-shadow: 0 4px 18px rgba(24,179,109,.3);
     }
-    .submit-btn:hover  { opacity: .9; box-shadow: 0 6px 24px rgba(59,130,246,.45); }
+    .submit-btn:hover  { opacity: .9; box-shadow: 0 6px 24px rgba(24,179,109,.45); }
     .submit-btn:active { transform: scale(.98); }
 
     /* ── Footer link ── */
@@ -269,6 +269,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         letter-spacing: .02em;
     }
     </style>
+    <meta name="theme-color" content="#04140F">
+    <link rel="stylesheet" href="sentimo-mobile.css">
 </head>
 <body>
 
