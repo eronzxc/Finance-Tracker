@@ -25,3 +25,6 @@ INSERT IGNORE INTO `categories` (`name`, `type`) VALUES
   ('Allowance', 'income'), ('Part-time Pay', 'income'), ('Other Income', 'income'),
   ('Food', 'expense'), ('Transportation', 'expense'), ('Essentials', 'expense'),
   ('School', 'expense'), ('Load & Data', 'expense'), ('Leisure', 'expense');
+
+-- Account type: 0 = student (allowance only), 1 = working student / earner (income tracking shown)
+ALTER TABLE `users` ADD COLUMN IF NOT EXISTS `has_income` tinyint(1) NOT NULL DEFAULT 0;

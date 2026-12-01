@@ -138,7 +138,7 @@ $top_cats_month = array_slice($cat_totals_month, 0, 4, true);
 
 // ── Sentimo budget engine (safe-to-spend, forecast, category limits) ──
 $bctx = sentimo_budget_context($pdo, $user_id);
-function peso_fmt($n) { return ($n < 0 ? '−' : '') . '₱' . number_format(abs($n), 2); }
+$has_income = sentimo_has_income($pdo, (int)$user_id);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -1025,7 +1025,7 @@ function peso_fmt($n) { return ($n < 0 ? '−' : '') . '₱' . number_format(abs
             </div>
             <div class="filter-pills" style="margin-top:16px;">
                 <span class="pill active" data-filter="all">All</span>
-                <span class="pill" data-filter="income">Income</span>
+                <?php if ($has_income): ?><span class="pill" data-filter="income">Income</span><?php endif; ?>
                 <span class="pill" data-filter="expenses">Expenses</span>
                 <span class="pill" data-filter="thismonth">This Month</span>
             </div>
@@ -1078,7 +1078,7 @@ function peso_fmt($n) { return ($n < 0 ? '−' : '') . '₱' . number_format(abs
                 <!-- Revenue Flow -->
                 <div class="panel">
                     <div class="panel-head">
-                        <h2>Revenue Flow</h2>
+                        <h2><?php echo $has_income ? 'Revenue Flow' : 'Spending Flow'; ?></h2>
                         <div class="scope-toggle" data-chart="revenue">
                             <button type="button" class="scope-btn active" data-scope="alltime">6 Months</button>
                             <button type="button" class="scope-btn" data-scope="month">This Month</button>
@@ -1130,6 +1130,7 @@ function peso_fmt($n) { return ($n < 0 ? '−' : '') . '₱' . number_format(abs
 
                     <!-- Income + Expense stacked -->
                     <div class="panel">
+                        <?php if ($has_income): ?>
                         <div class="ie-card">
                             <div class="ie-label">Income</div>
                             <div class="ie-amount" id="ieIncomeAmt" style="color:var(--income-clr)">₱<?php echo number_format($total_income, 2); ?></div>
@@ -1140,6 +1141,7 @@ function peso_fmt($n) { return ($n < 0 ? '−' : '') . '₱' . number_format(abs
                             </span>
                         </div>
                         <div class="ie-divider"></div>
+                        <?php endif; ?>
                         <div class="ie-card">
                             <div class="ie-label">Expense</div>
                             <div class="ie-amount" id="ieExpenseAmt" style="color:var(--expense-clr)">₱<?php echo number_format($total_expense, 2); ?></div>
@@ -1158,6 +1160,31 @@ function peso_fmt($n) { return ($n < 0 ? '−' : '') . '₱' . number_format(abs
             <div class="right-col">
 
                 <!-- Balance Card -->
+                <?php if (!$has_income): ?>
+                <div class="balance-card">
+                    <div class="bc-top">
+                        <span class="bc-label">Allowance Left</span>
+                        <div class="bc-plus-btn" onclick="switchToAddTab()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        </div>
+                    </div>
+                    <?php if ($bctx['configured']): ?>
+                    <div class="bc-amount <?php echo $bctx['remaining'] >= 0 ? 'positive' : 'negative'; ?>"><?php echo peso_fmt($bctx['remaining']); ?></div>
+                    <div class="bc-sub"><?php echo $bctx['cycle_over'] ? 'Cycle ended' : $bctx['days_left'] . ' day(s) until ' . date('M j', strtotime($bctx['cycle_end'])); ?></div>
+                    <div class="bc-chips">
+                        <div class="bc-chip inc"><div class="c-lbl">Budget</div><div class="c-val">₱<?php echo number_format($bctx['allowance'], 0); ?></div></div>
+                        <div class="bc-chip exp"><div class="c-lbl">Spent</div><div class="c-val">₱<?php echo number_format($bctx['spent'], 0); ?></div></div>
+                    </div>
+                    <?php else: ?>
+                    <div class="bc-amount">—</div>
+                    <div class="bc-sub">Set your allowance in Settings to start</div>
+                    <div class="bc-chips">
+                        <div class="bc-chip exp"><div class="c-lbl">Spent</div><div class="c-val">₱<?php echo number_format($total_expense, 0); ?></div></div>
+                    </div>
+                    <?php endif; ?>
+                </div>
+                <?php else: ?>
+                
                 <div class="balance-card">
                     <div class="bc-top">
                         <span class="bc-label" id="bcLabel">Net Balance</span>
@@ -1180,6 +1207,7 @@ function peso_fmt($n) { return ($n < 0 ? '−' : '') . '₱' . number_format(abs
                         </div>
                     </div>
                 </div>
+                <?php endif; ?>
 
                 <!-- Transactions / New Entry — merged tabbed panel -->
                 <div class="panel">
@@ -1257,7 +1285,7 @@ function peso_fmt($n) { return ($n < 0 ? '−' : '') . '₱' . number_format(abs
                                         <label>Category <span class="req">*</span></label>
                                         <select name="category_id" required>
                                             <option value="">— Select —</option>
-                                            <?php if (!empty($income_cats)): ?>
+                                            <?php if ($has_income && !empty($income_cats)): ?>
                                             <optgroup label="Income">
                                                 <?php foreach ($income_cats as $cat): ?>
                                                 <option value="<?php echo $cat['id']; ?>"><?php echo htmlspecialchars($cat['name']); ?></option>
@@ -1318,6 +1346,7 @@ function peso_fmt($n) { return ($n < 0 ? '−' : '') . '₱' . number_format(abs
 <script>
 // ── Revenue Flow Bar Chart ──────────────────────────────────────────
 const monthLabels  = <?php echo json_encode(array_column($monthly_data, 'label')); ?>;
+const HAS_INCOME  = <?php echo json_encode($has_income); ?>;
 const incomeData   = <?php echo json_encode(array_map(fn($m) => round($m['income'], 2), $monthly_data)); ?>;
 const expenseData  = <?php echo json_encode(array_map(fn($m) => round($m['expense'], 2), $monthly_data)); ?>;
 const monthIncome  = <?php echo json_encode(round($month_income, 2)); ?>;
@@ -1336,6 +1365,7 @@ const revenueChart = new Chart(revenueCtx, {
         datasets: [
             {
                 label: 'Income',
+                hidden: !HAS_INCOME,
                 data: incomeData,
                 backgroundColor: incGrad,
                 borderRadius: 8,

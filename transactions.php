@@ -1,6 +1,7 @@
 <?php
 session_start();
 require 'db.php';
+require 'budget_lib.php';
 
 if (!isset($_SESSION['user_id'])) {
     header("Location: login.php");
@@ -19,6 +20,8 @@ if (isset($_SESSION['tx_message'])) {
 }
 
 // ── CATEGORIES ───────────────────────────────────────────────────────
+$has_income = sentimo_has_income($pdo, (int)$user_id);
+$bctx = sentimo_budget_context($pdo, (int)$user_id);
 $categories_stmt = $pdo->query("SELECT * FROM categories ORDER BY type, name");
 $categories      = $categories_stmt->fetchAll();
 $income_cats     = array_filter($categories, fn($c) => $c['type'] === 'income');
@@ -834,7 +837,8 @@ $transactions = $trans_stmt->fetchAll();
     </div>
 
     <!-- Summary strip -->
-    <div class="summary-strip">
+    <div class="summary-strip" style="<?php echo $has_income ? '' : 'grid-template-columns:1fr 1fr;'; ?>">
+<?php if ($has_income): ?>
         <div class="strip-card">
             <div class="strip-icon inc">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
@@ -844,6 +848,7 @@ $transactions = $trans_stmt->fetchAll();
                 <div class="strip-val inc">₱<?php echo number_format($total_income, 2); ?></div>
             </div>
         </div>
+<?php endif; ?>
         <div class="strip-card">
             <div class="strip-icon exp">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
@@ -853,6 +858,7 @@ $transactions = $trans_stmt->fetchAll();
                 <div class="strip-val exp">₱<?php echo number_format($total_expense, 2); ?></div>
             </div>
         </div>
+<?php if ($has_income): ?>
         <div class="strip-card">
             <div class="strip-icon bal">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
@@ -864,6 +870,17 @@ $transactions = $trans_stmt->fetchAll();
                 </div>
             </div>
         </div>
+<?php else: ?>
+        <div class="strip-card">
+            <div class="strip-icon bal">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+            </div>
+            <div>
+                <div class="strip-label">Allowance Left</div>
+                <div class="strip-val" style="color:var(--income-clr)"><?php echo $bctx['configured'] ? peso_fmt($bctx['remaining']) : '—'; ?></div>
+            </div>
+        </div>
+<?php endif; ?>
     </div>
 
     <!-- Toolbar -->
@@ -874,7 +891,7 @@ $transactions = $trans_stmt->fetchAll();
         </div>
         <div class="filter-pills">
             <span class="pill active" data-filter="all">All</span>
-            <span class="pill" data-filter="income">Income</span>
+            <?php if ($has_income): ?><span class="pill" data-filter="income">Income</span><?php endif; ?>
             <span class="pill" data-filter="expense">Expenses</span>
             <span class="pill" data-filter="month">This Month</span>
         </div>
@@ -982,7 +999,7 @@ $transactions = $trans_stmt->fetchAll();
                 <label>Category <span class="req">*</span></label>
                 <select name="category_id" required>
                     <option value="">— Select —</option>
-                    <?php if (!empty($income_cats)): ?>
+                    <?php if ($has_income && !empty($income_cats)): ?>
                     <optgroup label="Income">
                         <?php foreach ($income_cats as $cat): ?>
                         <option value="<?php echo $cat['id']; ?>"><?php echo htmlspecialchars($cat['name']); ?></option>
@@ -1036,7 +1053,7 @@ $transactions = $trans_stmt->fetchAll();
                 <label>Category <span class="req">*</span></label>
                 <select name="category_id" id="editCategory" required>
                     <option value="">— Select —</option>
-                    <?php if (!empty($income_cats)): ?>
+                    <?php if ($has_income && !empty($income_cats)): ?>
                     <optgroup label="Income">
                         <?php foreach ($income_cats as $cat): ?>
                         <option value="<?php echo $cat['id']; ?>"><?php echo htmlspecialchars($cat['name']); ?></option>

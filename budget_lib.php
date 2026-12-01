@@ -2,6 +2,20 @@
 // Sentimo budget engine: rule-based + 7-day moving average. No external services.
 date_default_timezone_set('Asia/Manila');
 
+function peso_fmt($n) { return ($n < 0 ? '−' : '') . '₱' . number_format(abs($n), 2); }
+
+/** Account type flag: true = also tracks income (working student). Defaults to student if the column is missing. */
+function sentimo_has_income(PDO $pdo, int $user_id): bool
+{
+    try {
+        $q = $pdo->prepare("SELECT has_income FROM users WHERE id = ?");
+        $q->execute([$user_id]);
+        return (bool) $q->fetchColumn();
+    } catch (PDOException $e) {
+        return false;
+    }
+}
+
 function sentimo_budget_context(PDO $pdo, int $user_id, ?string $today = null): array
 {
     $today = $today ?: date('Y-m-d');

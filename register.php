@@ -6,6 +6,7 @@ $message = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim($_POST['username']);
     $password = $_POST['password'];
+    $has_income = (($_POST['account_type'] ?? 'student') === 'working') ? 1 : 0;
 
     if (!empty($username) && !empty($password)) {
         // TRENDING SECURITY: Hina-hash natin ang password gamit ang BCRYPT. Hindi ito mada-data breach!
@@ -13,8 +14,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         try {
             // Gumagamit tayo ng Prepared Statements para iwas SQL Injection
-            $stmt = $pdo->prepare("INSERT INTO users (username, password) VALUES (?, ?)");
-            $stmt->execute([$username, $hashed_password]);
+            $stmt = $pdo->prepare("INSERT INTO users (username, password, has_income) VALUES (?, ?, ?)");
+            $stmt->execute([$username, $hashed_password, $has_income]);
             $message = 'success';
         } catch (PDOException $e) {
             if ($e->getCode() == 23000) { // Error code para sa Duplicate Entry
@@ -240,6 +241,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     .pw-toggle svg { width: 15px; height: 15px; }
 
     /* ── Submit ── */
+    .acct-types { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .acct-opt { position: relative; cursor: pointer; display: block; }
+    .field .acct-opt { text-transform: none; letter-spacing: 0; margin: 0; }
+    .acct-opt input { position: absolute; opacity: 0; }
+    .acct-opt span { display: block; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); }
+    .acct-opt strong { display: block; font-size: .85rem; color: var(--text-1); }
+    .acct-opt small { display: block; margin-top: 2px; font-size: .7rem; color: var(--text-2); }
+    .acct-opt input:checked + span { border-color: var(--gold, #D4A83A); background: rgba(212,168,58,.1); }
     .submit-btn {
         width: 100%;
         padding: 11px;
@@ -343,6 +352,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <button type="button" class="pw-toggle" onclick="togglePw()" title="Show/hide password">
                         <svg id="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                     </button>
+                </div>
+            </div>
+            <div class="field">
+                <label>I am a</label>
+                <div class="acct-types">
+                    <label class="acct-opt"><input type="radio" name="account_type" value="student" checked>
+                        <span><strong>Student</strong><small>I live on an allowance</small></span></label>
+                    <label class="acct-opt"><input type="radio" name="account_type" value="working">
+                        <span><strong>Working student</strong><small>I also earn income</small></span></label>
                 </div>
             </div>
             <button type="submit" class="submit-btn">Register</button>

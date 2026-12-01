@@ -184,6 +184,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_limits'])) {
     exit;
 }
 
+// 8. ACCOUNT TYPE (student vs working student)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_account_type'])) {
+    $flag = isset($_POST['has_income']) ? 1 : 0;
+    try {
+        $st = $pdo->prepare("UPDATE users SET has_income = ? WHERE id = ?");
+        $st->execute([$flag, $user_id]);
+        $_SESSION['success_message'] = 'account_saved';
+    } catch (PDOException $e) {
+        $_SESSION['success_message'] = 'error:Could not save. Did you run migration_budget.sql?';
+    }
+    header("Location: settings.php");
+    exit;
+}
+
+// 9. EXTRA MONEY: adds to this cycle's allowance
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_extra'])) {
+    $extra = (float) ($_POST['extra_amount'] ?? 0);
+    if ($extra <= 0 || $extra > 99999999) {
+        $_SESSION['success_message'] = 'error:Enter an amount greater than zero.';
+    } else {
+        $st = $pdo->prepare("UPDATE budget_settings SET allowance = allowance + ? WHERE user_id = ?");
+        $st->execute([$extra, $user_id]);
+        $_SESSION['success_message'] = $st->rowCount() ? 'extra_added' : 'error:Set your budget first, then you can add extra money.';
+    }
+    header("Location: settings.php#budget");
+    exit;
+}
+
 // ── FETCH CATEGORIES (global list, with usage counts) ───────────────────
 $cat_stmt = $pdo->query("
     SELECT c.id, c.name, c.type, COUNT(t.id) AS usage_count
@@ -197,6 +225,8 @@ $income_cats_all = array_filter($all_categories, fn($c) => $c['type'] === 'incom
 $expense_cats_all = array_filter($all_categories, fn($c) => $c['type'] === 'expense');
 
 // Current budget + limits for the Budget tab
+$has_income_now = false;
+try { $hq = $pdo->prepare("SELECT has_income FROM users WHERE id = ?"); $hq->execute([$user_id]); $has_income_now = (bool) $hq->fetchColumn(); } catch (PDOException $e) {}
 $budget_row = ['allowance' => '', 'cycle_start' => date('Y-m-01'), 'cycle_end' => date('Y-m-t')];
 $limit_vals = [];
 try {
@@ -664,10 +694,10 @@ try {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
         Password changed successfully.
     </div>
-    <?php elseif ($message === 'budget_saved' || $message === 'limits_saved'): ?>
+    <?php elseif (in_array($message, ['budget_saved', 'limits_saved', 'account_saved', 'extra_added'], true)): ?>
     <div class="toast success">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-        <?php echo $message === 'budget_saved' ? 'Budget saved.' : 'Category limits saved.'; ?>
+        <?php echo ['budget_saved' => 'Budget saved.', 'limits_saved' => 'Category limits saved.', 'account_saved' => 'Account type saved.', 'extra_added' => 'Extra money added to your allowance.'][$message]; ?>
     </div>
     <?php elseif ($message === 'category_added'): ?>
     <div class="toast success">
@@ -799,6 +829,23 @@ try {
             </label>
         </div>
     </div>
+    <div class="panel">
+        <div class="panel-head">
+            <div>
+                <h2>Account type</h2>
+                <p>Turn on if you also earn income (working student)</p>
+            </div>
+        </div>
+        <div class="panel-body">
+            <form method="POST" action="settings.php">
+                <label style="display:flex;align-items:center;gap:10px;font-size:.85rem;margin-bottom:14px;cursor:pointer;">
+                    <input type="checkbox" name="has_income" value="1" <?php echo $has_income_now ? 'checked' : ''; ?> style="width:18px;height:18px;">
+                    I also earn income. Show income tracking.
+                </label>
+                <button type="submit" name="save_account_type" class="btn-primary">Save</button>
+            </form>
+        </div>
+    </div>
     </div>
 
     <!-- ═══ CATEGORIES TAB ════════════════════════════════════════════ -->
@@ -909,6 +956,24 @@ try {
                 </div>
                 <div class="field-hint">Daily safe-to-spend = allowance left divided by days left. Only expenses dated inside the cycle count.</div>
                 <button type="submit" name="save_budget" class="btn-primary">Save budget</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-head">
+            <div>
+                <h2>Extra money</h2>
+                <p>Got extra from family or a side gig? Add it to this cycle's allowance.</p>
+            </div>
+        </div>
+        <div class="panel-body">
+            <form method="POST" action="settings.php">
+                <div class="field">
+                    <label>Amount (₱)</label>
+                    <input type="number" name="extra_amount" step="0.01" min="1" required placeholder="e.g. 500">
+                </div>
+                <button type="submit" name="add_extra" class="btn-primary">Add to allowance</button>
             </form>
         </div>
     </div>
