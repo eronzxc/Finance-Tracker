@@ -968,7 +968,7 @@ $transactions = $trans_stmt->fetchAll();
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
         </div>
-        <form action="transactions.php" method="POST" autocomplete="off">
+        <form action="transactions.php" method="POST" autocomplete="off" data-guard>
             <div class="field">
                 <label>Amount <span class="req">*</span></label>
                 <div class="prefix-wrap">
@@ -1021,7 +1021,7 @@ $transactions = $trans_stmt->fetchAll();
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
         </div>
-        <form action="transactions.php" method="POST" autocomplete="off">
+        <form action="transactions.php" method="POST" autocomplete="off" data-guard>
             <input type="hidden" name="transaction_id" id="editTxId">
             <div class="field">
                 <label>Amount <span class="req">*</span></label>
@@ -1186,5 +1186,6 @@ if (searchInput) {
     });
 })();
 </script>
+<?php include 'budget_guard.php'; ?>
 </body>
 </html>

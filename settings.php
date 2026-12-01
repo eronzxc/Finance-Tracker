@@ -136,6 +136,54 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_category'])) {
     exit;
 }
 
+// 6. SAVE BUDGET (allowance + cycle dates) — Sentimo budgeting
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_budget'])) {
+    $allowance = (float) ($_POST['allowance'] ?? 0);
+    $cs = $_POST['cycle_start'] ?? '';
+    $ce = $_POST['cycle_end'] ?? '';
+    $ok_dates = preg_match('/^\d{4}-\d{2}-\d{2}$/', $cs) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $ce);
+    if ($allowance <= 0 || $allowance > 99999999) {
+        $_SESSION['success_message'] = 'error:Enter an allowance greater than zero.';
+    } elseif (!$ok_dates || $ce < $cs) {
+        $_SESSION['success_message'] = 'error:Cycle end date must be on or after the start date.';
+    } else {
+        try {
+            $st = $pdo->prepare("INSERT INTO budget_settings (user_id, allowance, cycle_start, cycle_end) VALUES (?,?,?,?)
+                                 ON DUPLICATE KEY UPDATE allowance = VALUES(allowance), cycle_start = VALUES(cycle_start), cycle_end = VALUES(cycle_end)");
+            $st->execute([$user_id, $allowance, $cs, $ce]);
+            $_SESSION['success_message'] = 'budget_saved';
+        } catch (PDOException $e) {
+            $_SESSION['success_message'] = 'error:Could not save budget. Did you run migration_budget.sql?';
+        }
+    }
+    header("Location: settings.php#budget");
+    exit;
+}
+
+// 7. SAVE CATEGORY LIMITS (blank or 0 removes the limit)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_limits'])) {
+    try {
+        $pdo->beginTransaction();
+        $valid = $pdo->query("SELECT id FROM categories WHERE type = 'expense'")->fetchAll(PDO::FETCH_COLUMN);
+        $up  = $pdo->prepare("INSERT INTO category_limits (user_id, category_id, limit_amount) VALUES (?,?,?)
+                              ON DUPLICATE KEY UPDATE limit_amount = VALUES(limit_amount)");
+        $del = $pdo->prepare("DELETE FROM category_limits WHERE user_id = ? AND category_id = ?");
+        foreach ((array) ($_POST['limit'] ?? []) as $cid => $val) {
+            $cid = (int) $cid;
+            if (!in_array($cid, array_map('intval', $valid), true)) continue;
+            $val = (float) $val;
+            if ($val > 0) $up->execute([$user_id, $cid, $val]); else $del->execute([$user_id, $cid]);
+        }
+        $pdo->commit();
+        $_SESSION['success_message'] = 'limits_saved';
+    } catch (PDOException $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        $_SESSION['success_message'] = 'error:Could not save limits. Did you run migration_budget.sql?';
+    }
+    header("Location: settings.php#budget");
+    exit;
+}
+
 // ── FETCH CATEGORIES (global list, with usage counts) ───────────────────
 $cat_stmt = $pdo->query("
     SELECT c.id, c.name, c.type, COUNT(t.id) AS usage_count
@@ -147,6 +195,18 @@ $cat_stmt = $pdo->query("
 $all_categories  = $cat_stmt->fetchAll();
 $income_cats_all = array_filter($all_categories, fn($c) => $c['type'] === 'income');
 $expense_cats_all = array_filter($all_categories, fn($c) => $c['type'] === 'expense');
+
+// Current budget + limits for the Budget tab
+$budget_row = ['allowance' => '', 'cycle_start' => date('Y-m-01'), 'cycle_end' => date('Y-m-t')];
+$limit_vals = [];
+try {
+    $b = $pdo->prepare("SELECT allowance, cycle_start, cycle_end FROM budget_settings WHERE user_id = ?");
+    $b->execute([$user_id]);
+    if ($r = $b->fetch()) $budget_row = $r;
+    $l = $pdo->prepare("SELECT category_id, limit_amount FROM category_limits WHERE user_id = ?");
+    $l->execute([$user_id]);
+    foreach ($l->fetchAll() as $r) $limit_vals[(int)$r['category_id']] = $r['limit_amount'];
+} catch (PDOException $e) { /* tables not migrated yet */ }
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -602,6 +662,11 @@ $expense_cats_all = array_filter($all_categories, fn($c) => $c['type'] === 'expe
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
         Password changed successfully.
     </div>
+    <?php elseif ($message === 'budget_saved' || $message === 'limits_saved'): ?>
+    <div class="toast success">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        <?php echo $message === 'budget_saved' ? 'Budget saved.' : 'Category limits saved.'; ?>
+    </div>
     <?php elseif ($message === 'category_added'): ?>
     <div class="toast success">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
@@ -641,6 +706,10 @@ $expense_cats_all = array_filter($all_categories, fn($c) => $c['type'] === 'expe
         <button type="button" class="settings-tab" data-tab="categories">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
             Categories
+        </button>
+        <button type="button" class="settings-tab" data-tab="budget">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+            Budget
         </button>
     </div>
 
@@ -811,6 +880,64 @@ $expense_cats_all = array_filter($all_categories, fn($c) => $c['type'] === 'expe
 
     </div>
 
+    <!-- ═══ BUDGET TAB ════════════════════════════════════════════════ -->
+    <div class="tab-panel" data-tab-panel="budget">
+    <div class="panel">
+        <div class="panel-head">
+            <div>
+                <h2>Allowance &amp; Cycle</h2>
+                <p>How much you have until your next allowance or payday</p>
+            </div>
+        </div>
+        <div class="panel-body">
+            <form method="POST" action="settings.php">
+                <div class="field">
+                    <label>Allowance / budget for this cycle (₱)</label>
+                    <input type="number" name="allowance" step="0.01" min="1" required placeholder="e.g. 3500" value="<?php echo htmlspecialchars((string)$budget_row['allowance']); ?>">
+                </div>
+                <div class="field-row">
+                    <div class="field">
+                        <label>Cycle start</label>
+                        <input type="date" name="cycle_start" required value="<?php echo htmlspecialchars($budget_row['cycle_start']); ?>">
+                    </div>
+                    <div class="field">
+                        <label>Next allowance / payday</label>
+                        <input type="date" name="cycle_end" required value="<?php echo htmlspecialchars($budget_row['cycle_end']); ?>">
+                    </div>
+                </div>
+                <div class="field-hint">Daily safe-to-spend = allowance left divided by days left. Only expenses dated inside the cycle count.</div>
+                <button type="submit" name="save_budget" class="btn-primary">Save budget</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-head">
+            <div>
+                <h2>Category Limits</h2>
+                <p>Leave blank or 0 for no limit. Sentimo warns you before you go over.</p>
+            </div>
+        </div>
+        <div class="panel-body">
+            <?php if (empty($expense_cats_all)): ?>
+                <div class="cat-empty">No expense categories yet. Add some in the Categories tab.</div>
+            <?php else: ?>
+            <form method="POST" action="settings.php">
+                <div class="field-row">
+                    <?php foreach ($expense_cats_all as $c): ?>
+                    <div class="field">
+                        <label><?php echo htmlspecialchars($c['name']); ?> (₱)</label>
+                        <input type="number" name="limit[<?php echo (int)$c['id']; ?>]" step="0.01" min="0" placeholder="No limit" value="<?php echo isset($limit_vals[(int)$c['id']]) ? htmlspecialchars($limit_vals[(int)$c['id']]) : ''; ?>">
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+                <button type="submit" name="save_limits" class="btn-primary">Save limits</button>
+            </form>
+            <?php endif; ?>
+        </div>
+    </div>
+    </div>
+
 </div>
 </div>
 
@@ -829,7 +956,7 @@ $expense_cats_all = array_filter($all_categories, fn($c) => $c['type'] === 'expe
 
     tabs.forEach(t => t.addEventListener('click', () => activate(t.dataset.tab)));
 
-    const saved = sessionStorage.getItem(STORAGE);
+    const saved = location.hash === '#budget' ? 'budget' : sessionStorage.getItem(STORAGE);
     if (saved && document.querySelector('.tab-panel[data-tab-panel="' + saved + '"]')) {
         activate(saved);
     }

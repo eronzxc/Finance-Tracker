@@ -1,6 +1,7 @@
 <?php
 session_start();
 require 'db.php';
+require 'budget_lib.php';
 
 // SECURITY CHECK
 if (!isset($_SESSION['user_id'])) {
@@ -134,6 +135,10 @@ foreach ($transactions as $t) {
 }
 arsort($cat_totals_month);
 $top_cats_month = array_slice($cat_totals_month, 0, 4, true);
+
+// ── Sentimo budget engine (safe-to-spend, forecast, category limits) ──
+$bctx = sentimo_budget_context($pdo, $user_id);
+function peso_fmt($n) { return ($n < 0 ? '−' : '') . '₱' . number_format(abs($n), 2); }
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -881,6 +886,30 @@ $top_cats_month = array_slice($cat_totals_month, 0, 4, true);
 
     /* notif-btn as anchor */
     a.notif-btn { display: grid; place-items: center; text-decoration: none; }
+
+    /* ─── BUDGET PULSE (Sentimo prototype) ───────────────────────────── */
+    .pulse-row { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
+    .pulse-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: 12px 14px; backdrop-filter: blur(12px); min-width: 0; }
+    .pulse-lbl { font-size: .66rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); }
+    .pulse-val { font-size: 1.25rem; font-weight: 800; color: var(--text-1); margin-top: 4px; letter-spacing: -.02em; }
+    .pulse-sub { font-size: .7rem; color: var(--text-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pulse-card.ok   .pulse-val { color: var(--income-clr); }
+    .pulse-card.tight .pulse-val { color: #FBBF24; }
+    .pulse-card.risk .pulse-val { color: var(--expense-clr); }
+    .pulse-card.ended .pulse-val { color: var(--text-2); }
+    .pulse-setup { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; padding: 14px 18px; background: var(--blue-dim); border: 1px dashed var(--border-h); border-radius: var(--r-md); font-size: .82rem; color: var(--text-2); }
+    .pulse-setup a { color: #fff; background: var(--blue); padding: 8px 14px; border-radius: var(--r-sm); font-weight: 600; text-decoration: none; white-space: nowrap; }
+    .limits-panel { margin-top: 16px; }
+    .limit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; padding: 16px 20px 18px; }
+    .limit-row .lr-top { display: flex; justify-content: space-between; font-size: .78rem; color: var(--text-1); font-weight: 600; margin-bottom: 6px; }
+    .limit-row .lr-top span { color: var(--text-2); font-weight: 500; }
+    .lr-bar { height: 7px; border-radius: 99px; background: var(--border); overflow: hidden; }
+    .lr-fill { height: 100%; border-radius: 99px; background: var(--blue); }
+    .limit-row.warn .lr-fill { background: #FBBF24; }
+    .limit-row.over .lr-fill { background: var(--expense-clr); }
+    .limit-row .lr-note { font-size: .68rem; color: var(--text-2); margin-top: 5px; }
+    .limit-row.over .lr-note { color: var(--expense-clr); }
+    @media (max-width: 900px) { .pulse-row { grid-template-columns: repeat(2, minmax(0,1fr)); } }
     </style>
 </head>
 <body>
@@ -999,6 +1028,44 @@ $top_cats_month = array_slice($cat_totals_month, 0, 4, true);
                 <span class="pill" data-filter="thismonth">This Month</span>
             </div>
         </div>
+
+        <!-- Budget Pulse -->
+        <?php if (!$bctx['configured']): ?>
+        <div class="pulse-setup">
+            <span>Set your allowance and category limits so Sentimo can show your daily safe-to-spend and warn you before you overspend.</span>
+            <a href="settings.php#budget">Set up budget</a>
+        </div>
+        <?php else:
+            $st = $bctx['status'];
+            if ($st === 'ended')      { $fc_val = 'Cycle ended'; $fc_sub = 'Start a new cycle in Settings'; }
+            elseif ($st === 'risk')   { $fc_val = $bctx['runout_date'] ? 'Runs out ' . date('M j', strtotime($bctx['runout_date'])) : 'Over budget'; $fc_sub = 'About ' . $bctx['days_short'] . ' day(s) short of ' . date('M j', strtotime($bctx['cycle_end'])); }
+            elseif ($st === 'tight')  { $fc_val = 'Tight'; $fc_sub = 'Projected ' . peso_fmt($bctx['projected_end_balance']) . ' left at cycle end'; }
+            else                      { $fc_val = 'On track'; $fc_sub = 'Projected ' . peso_fmt($bctx['projected_end_balance']) . ' left at cycle end'; }
+            $safe_cls = $bctx['safe_left_today'] <= 0 ? 'risk' : ($bctx['safe_left_today'] < 0.25 * $bctx['daily_budget'] ? 'tight' : 'ok');
+        ?>
+        <div class="pulse-row">
+            <div class="pulse-card <?php echo $safe_cls; ?>">
+                <div class="pulse-lbl">Safe to spend today</div>
+                <div class="pulse-val"><?php echo peso_fmt($bctx['safe_left_today']); ?></div>
+                <div class="pulse-sub">of <?php echo peso_fmt($bctx['daily_budget']); ?> daily budget</div>
+            </div>
+            <div class="pulse-card <?php echo $bctx['remaining'] < 0 ? 'risk' : ''; ?>">
+                <div class="pulse-lbl">Allowance left</div>
+                <div class="pulse-val"><?php echo peso_fmt($bctx['remaining']); ?></div>
+                <div class="pulse-sub">of <?php echo peso_fmt($bctx['allowance']); ?> this cycle</div>
+            </div>
+            <div class="pulse-card">
+                <div class="pulse-lbl">Days left</div>
+                <div class="pulse-val"><?php echo $bctx['cycle_over'] ? 0 : $bctx['days_left']; ?></div>
+                <div class="pulse-sub">until <?php echo date('M j', strtotime($bctx['cycle_end'])); ?></div>
+            </div>
+            <div class="pulse-card <?php echo $st; ?>">
+                <div class="pulse-lbl">Will it last?</div>
+                <div class="pulse-val"><?php echo htmlspecialchars($fc_val); ?></div>
+                <div class="pulse-sub" title="Based on your <?php echo $bctx['avg_window']; ?>-day average of <?php echo peso_fmt($bctx['avg_daily']); ?>/day"><?php echo htmlspecialchars($fc_sub); ?></div>
+            </div>
+        </div>
+        <?php endif; ?>
 
         <!-- Main grid -->
         <div class="dashboard-grid">
@@ -1175,7 +1242,7 @@ $top_cats_month = array_slice($cat_totals_month, 0, 4, true);
                     <!-- Tab: Add New Entry -->
                     <div class="tab-content" data-tab-content="add">
                         <div class="add-panel">
-                            <form action="dashboard.php" method="POST" autocomplete="off">
+                            <form action="dashboard.php" method="POST" autocomplete="off" data-guard>
                                 <div class="field-grid">
                                     <div class="field">
                                         <label>Amount <span class="req">*</span></label>
@@ -1224,8 +1291,25 @@ $top_cats_month = array_slice($cat_totals_month, 0, 4, true);
 
             </div><!-- /.right-col -->
         </div><!-- /.dashboard-grid -->
+
+        <?php if ($bctx['configured'] && !empty($bctx['limits'])): ?>
+        <div class="panel limits-panel">
+            <div class="panel-head"><h2>Category Limits</h2><span style="font-size:.72rem;color:var(--text-2);"><?php echo date('M j', strtotime($bctx['cycle_start'])); ?> – <?php echo date('M j', strtotime($bctx['cycle_end'])); ?></span></div>
+            <div class="limit-grid">
+                <?php foreach ($bctx['limits'] as $L): ?>
+                <div class="limit-row <?php echo $L['state']; ?>">
+                    <div class="lr-top"><?php echo htmlspecialchars($L['name']); ?><span><?php echo peso_fmt($L['spent']); ?> / <?php echo peso_fmt($L['limit']); ?></span></div>
+                    <div class="lr-bar"><div class="lr-fill" style="width:<?php echo min(100, round($L['pct'])); ?>%"></div></div>
+                    <div class="lr-note"><?php echo $L['left'] >= 0 ? peso_fmt($L['left']) . ' left' : peso_fmt(-$L['left']) . ' over the limit'; ?></div>
+                </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+        <?php endif; ?>
     </div><!-- /.canvas -->
 </div><!-- /.main -->
+
+<?php include 'budget_guard.php'; ?>
 
 <!-- ═══ CHART.JS ══════════════════════════════════════════════════ -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
